@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<title>GREEN API Test</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #f5f5f5;
+        display: flex;
+        justify-content: center;
+        padding: 40px;
+    }
+
+    .container {
+        width: 900px;
+        background: #ffffff;
+        padding: 30px;
+        border-radius: 8px;
+        box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        display: flex;
+        gap: 30px;
+    }
+
+    .left, .right {
+        flex: 1;
+    }
+
+    input, textarea, button {
+        width: 100%;
+        margin-bottom: 10px;
+        padding: 8px;
+        font-size: 14px;
+    }
+
+    button {
+        cursor: pointer;
+        background: #4CAF50;
+        color: white;
+        border: none;
+    }
+
+    button:hover {
+        background: #45a049;
+    }
+
+    textarea {
+        height: 400px;
+        resize: none;
+    }
+
+    h3 {
+        margin-top: 0;
+    }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <div class="left">
+        <h3>Параметры подключения</h3>
+        <input id="idInstance" placeholder="idInstance" />
+        <input id="apiToken" placeholder="ApiTokenInstance" />
+
+        <button onclick="getSettings()">getSettings</button>
+        <button onclick="getState()">getStateInstance</button>
+
+        <h3>Отправка сообщения</h3>
+        <input id="phone" placeholder="Номер (без +, пример 77771234567)" />
+        <textarea id="message" placeholder="Текст сообщения"></textarea>
+        <button onclick="sendMessage()">sendMessage</button>
+
+        <h3>Отправка файла</h3>
+        <input id="phoneFile" placeholder="Номер (без +, пример 77771234567)" />
+        <input id="fileUrl" placeholder="Ссылка на файл (https://...)" />
+        <button onclick="sendFile()">sendFileByUrl</button>
+    </div>
+
+    <div class="right">
+        <h3>Ответ:</h3>
+        <textarea id="response" readonly></textarea>
+    </div>
+</div>
+
+<script>
+
+function buildApiUrl(idInstance) {
+    const prefix = idInstance.substring(0, 4);
+    return `https://${prefix}.api.greenapi.com`;
+}
+
+function buildUrl(method) {
+    const idInstance = document.getElementById("idInstance").value.trim();
+    const token = document.getElementById("apiToken").value.trim();
+
+    if (!idInstance || !token) {
+        alert("Введите idInstance и ApiTokenInstance");
+        return null;
+    }
+
+    const apiUrl = buildApiUrl(idInstance);
+    return `${apiUrl}/waInstance${idInstance}/${method}/${token}`;
+}
+
+function showResponse(data) {
+    document.getElementById("response").value =
+        JSON.stringify(data, null, 2);
+}
+
+async function getSettings() {
+    const url = buildUrl("getSettings");
+    if (!url) return;
+
+    try {
+        const res = await fetch(url);
+        const data = await res.json();
+        showResponse(data);
+    } catch (err) {
+        showResponse({ error: err.message });
+    }
+}
+
+async function getState() {
+    const url = buildUrl("getStateInstance");
+    if (!url) return;
+
+    try {
+        const res = await fetch(url);
+        const data = await res.json();
+        showResponse(data);
+    } catch (err) {
+        showResponse({ error: err.message });
+    }
+}
+
+async function sendMessage() {
+    const url = buildUrl("sendMessage");
+    if (!url) return;
+
+    const phone = document.getElementById("phone").value.trim();
+    const message = document.getElementById("message").value.trim();
+
+    if (!phone || !message) {
+        alert("Введите номер и сообщение");
+        return;
+    }
+
+    const body = {
+        chatId: `${phone}@c.us`,
+        message: message
+    };
+
+    try {
+        const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body)
+        });
+
+        const data = await res.json();
+        showResponse(data);
+    } catch (err) {
+        showResponse({ error: err.message });
+    }
+}
+
+async function sendFile() {
+    const url = buildUrl("sendFileByUrl");
+    if (!url) return;
+
+    const phone = document.getElementById("phoneFile").value.trim();
+    const fileUrl = document.getElementById("fileUrl").value.trim();
+
+    if (!phone || !fileUrl) {
+        alert("Введите номер и ссылку на файл");
+        return;
+    }
+
+    const fileName = fileUrl.split("/").pop();
+
+    const body = {
+        chatId: `${phone}@c.us`,
+        urlFile: fileUrl,
+        fileName: fileName
+    };
+
+    try {
+        const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body)
+        });
+
+        const data = await res.json();
+        showResponse(data);
+    } catch (err) {
+        showResponse({ error: err.message });
+    }
+}
+
+</script>
+
+</body>
+</html>
